@@ -29,12 +29,28 @@ jobs:
         with:
           name: lrs-buch-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Version auslesen
+        if: github.event_name == 'push' || github.event_name == 'release'
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            v=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+            echo "tag=v$v" >> "$GITHUB_OUTPUT"
+          fi
       - name: APK für Release umbenennen
-        if: startsWith(github.ref, 'refs/tags/v')
-        run: cp app/build/outputs/apk/debug/app-debug.apk "LRS-Buch-${GITHUB_REF_NAME}.apk"
-      - name: GitHub-Release erstellen
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: steps.version.outputs.tag != ''
+        run: cp app/build/outputs/apk/debug/app-debug.apk "LRS-Buch-${{ steps.version.outputs.tag }}.apk"
+      # Jeder Push auf main aktualisiert das Release zur aktuellen versionName (z. B. v0.1.0).
+      - name: GitHub-Release erstellen oder aktualisieren
+        if: steps.version.outputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          files: LRS-Buch-${{ github.ref_name }}.apk
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: LRS Buch ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          files: LRS-Buch-${{ steps.version.outputs.tag }}.apk
+          body: |
+            **Installation:** Die APK unten herunterladen und auf dem Android-Handy öffnen.
+            Dafür einmalig „Installation aus unbekannten Quellen“ erlauben.
