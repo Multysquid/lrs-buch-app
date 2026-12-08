@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Insights
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -30,7 +30,7 @@ import de.lrs.buchapp.ui.stats.StatsScreen
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
 private val tabs = listOf(
-    Tab("bibliothek", "Bibliothek", Icons.Filled.MenuBook),
+    Tab("bibliothek", "Bibliothek", Icons.AutoMirrored.Filled.MenuBook),
     Tab("statistik", "Statistik", Icons.Filled.Insights),
     Tab("erfolge", "Erfolge", Icons.Filled.EmojiEvents),
 )

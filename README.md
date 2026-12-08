@@ -27,3 +27,7 @@ Die fertige APK liegt unter `app/build/outputs/apk/debug/app-debug.apk`. Jeder P
 die APK außerdem über GitHub Actions; sie ist im jeweiligen Lauf unter „Artifacts“ zu finden.
 
 Technik: Kotlin, Jetpack Compose (Material 3), Room, Jsoup. Mindestens Android 8.0.
+
+## Release erstellen
+
+Einen Tag wie `v0.2.0` pushen. GitHub baut dann die APK und hängt sie an ein neues Release.
