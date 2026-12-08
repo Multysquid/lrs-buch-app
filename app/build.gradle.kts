@@ -17,6 +17,17 @@ android {
         versionName = "0.1.0"
     }
 
+    // Fester Debug-Schlüssel im Repo, damit neue APKs über alte installiert werden können
+    // (sonst erzeugt jeder CI-Lauf einen neuen Schlüssel und Updates schlagen fehl).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
