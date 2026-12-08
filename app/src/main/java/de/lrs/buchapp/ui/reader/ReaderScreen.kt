@@ -160,22 +160,7 @@ private fun ReaderContent(state: ReaderState, settings: ReaderSettings, vm: Read
                 }
             }
 
-            AnimatedVisibility(
-                visible = state.celebration != null,
-                enter = slideInVertically { -it } + fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter).padding(16.dp),
-            ) {
-                Text(
-                    state.celebration.orEmpty(),
-                    modifier = Modifier
-                        .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(16.dp))
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.onTertiaryContainer,
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                )
-            }
+            CelebrationBanner(state.celebration, Modifier.align(Alignment.TopCenter).padding(16.dp))
         }
 
         // Fußzeile mit Fortschritt und Live-Statistik
@@ -258,4 +243,28 @@ private fun SentenceLine(words: List<String>) {
         textAlign = TextAlign.Center,
         color = Color.Unspecified,
     )
+}
+
+/** Kurzer Jubel-Hinweis oben im Lesebereich (Tagesziel erreicht, Buch beendet). */
+@Composable
+private fun CelebrationBanner(text: String?, modifier: Modifier) {
+    // Letzten Text merken, damit er beim Ausblenden sichtbar bleibt.
+    var shown by remember { mutableStateOf("") }
+    if (text != null) shown = text
+    AnimatedVisibility(
+        visible = text != null,
+        enter = slideInVertically { -it } + fadeIn(),
+        exit = fadeOut(),
+        modifier = modifier,
+    ) {
+        Text(
+            shown,
+            modifier = Modifier
+                .background(MaterialTheme.colorScheme.tertiaryContainer, RoundedCornerShape(16.dp))
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            color = MaterialTheme.colorScheme.onTertiaryContainer,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
