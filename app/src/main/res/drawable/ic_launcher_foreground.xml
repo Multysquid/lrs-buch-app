@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aufgeschlagenes Buch mit einem hervorgehobenen Wortbalken -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M30,36 C38,33 47,34 53,39 L53,74 C47,70 38,69 30,72 Z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M78,36 C70,33 61,34 55,39 L55,74 C61,70 70,69 78,72 Z" />
+    <path android:fillColor="#F2711C"
+        android:pathData="M36,50 L48,50 L48,55 L36,55 Z" />
+</vector>
