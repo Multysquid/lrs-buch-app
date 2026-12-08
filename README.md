@@ -30,4 +30,4 @@ Technik: Kotlin, Jetpack Compose (Material 3), Room, Jsoup. Mindestens Android 8
 
 ## Release erstellen
 
-Einen Tag wie `v0.2.0` pushen. GitHub baut dann die APK und hängt sie an ein neues Release.
+Auf GitHub ein neues Release mit einem Tag wie `v0.2.0` veröffentlichen. GitHub baut dann die APK und hängt sie automatisch an das Release.
