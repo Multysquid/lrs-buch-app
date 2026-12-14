@@ -76,6 +76,30 @@ fun AchievementsScreen(vm: AppViewModel) {
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp)) {
+                        Text("So sammelst du Sterne", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(4.dp))
+                        Text("⚡ Lies Wörter schneller als gestern. Schaffst du 10, 25, 50, 100 oder 200 am Stück, gibt es Sterne.")
+                        Text("📖 Alle 100 Wörter am Tag gibt es einen Stern.")
+                        Text("🏎️ Mit ${de.lrs.buchapp.data.Rewards.TURBO_DAY_FAST_WORDS} schnellen Wörtern an einem Tag wird er zum Turbo-Tag.")
+                        Spacer(Modifier.height(12.dp))
+                        Row {
+                            Text("⭐ Heute: ${o.todayStars}", Modifier.weight(1f))
+                            Text("⚡ Beste Combo: ${o.bestCombo}")
+                        }
+                        Row {
+                            Text("🏎️ Turbo-Serie: ${o.turboStreak}", Modifier.weight(1f))
+                            Text("🏅 Längste: ${o.longestTurboStreak}")
+                        }
+                        Text(
+                            "Schnelle Wörter heute: ${o.todayFastWords} von ${de.lrs.buchapp.data.Rewards.TURBO_DAY_FAST_WORDS}",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp)) {
                         Text("Tagesziel", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         Text(
                             "Ein Tag zählt für deine Serie, wenn du so viele Wörter liest.",

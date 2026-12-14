@@ -41,6 +41,12 @@ data class ReadingSession(
     val words: Int,
     /** Aktive Lesezeit in Millisekunden (lange Pausen werden nicht mitgezählt). */
     val activeMillis: Long,
+    /** Wörter, die schneller als das Tempo von gestern gelesen wurden. */
+    val fastWords: Int = 0,
+    /** Längste Folge schneller Wörter am Stück. */
+    val bestCombo: Int = 0,
+    /** In dieser Sitzung verdiente Sterne. */
+    val stars: Int = 0,
 ) {
     val wpm: Double get() = if (activeMillis <= 0) 0.0 else words / (activeMillis / 60_000.0)
 }

@@ -48,6 +48,15 @@ fun DailyCard(overview: Overview, modifier: Modifier = Modifier) {
                 }
             }
             Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text("⭐ ${overview.totalStars} Sterne", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "🏎️ ${overview.turboStreak} Turbo-Tage",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Spacer(Modifier.height(8.dp))
             Text(
                 "Heute: ${overview.todayWords.deFormat()} von ${overview.dailyGoal.deFormat()} Wörtern",
                 style = MaterialTheme.typography.labelLarge,

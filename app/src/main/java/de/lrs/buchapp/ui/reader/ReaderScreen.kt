@@ -19,12 +19,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.SkipPrevious
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -60,6 +63,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import de.lrs.buchapp.data.ReaderSettings
+import de.lrs.buchapp.tts.VoiceState
+import de.lrs.buchapp.tts.WordSpeaker
 import de.lrs.buchapp.ui.deFormat
 import de.lrs.buchapp.ui.theme.LrsTheme
 import kotlinx.coroutines.delay
@@ -79,14 +84,23 @@ fun ReaderScreen(bookId: Long, onBack: () -> Unit) {
             when {
                 state.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
                 state.error != null -> Box(Modifier.fillMaxSize(), Alignment.Center) { Text(state.error!!) }
-                else -> ReaderContent(state, settings, vm, onBack)
+                else -> {
+                    val voice by vm.speaker.state.collectAsStateWithLifecycle()
+                    ReaderContent(state, settings, voice, vm, onBack)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ReaderContent(state: ReaderState, settings: ReaderSettings, vm: ReaderViewModel, onBack: () -> Unit) {
+private fun ReaderContent(
+    state: ReaderState,
+    settings: ReaderSettings,
+    voice: VoiceState,
+    vm: ReaderViewModel,
+    onBack: () -> Unit,
+) {
     var menuOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.celebration) {
@@ -119,10 +133,31 @@ private fun ReaderContent(state: ReaderState, settings: ReaderSettings, vm: Read
                         text = { Text(if (settings.darkReader) "Heller Modus" else "Dunkler Modus") },
                         onClick = { vm.toggleDark(); menuOpen = false },
                     )
+                    DropdownMenuItem(
+                        text = { Text(if (settings.autoRead) "Automatisch vorlesen: an" else "Automatisch vorlesen: aus") },
+                        onClick = { vm.toggleAutoRead(); menuOpen = false },
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                when (voice) {
+                                    VoiceState.Ready -> "Natürliche Stimme ist geladen ✓"
+                                    is VoiceState.Downloading -> "Stimme wird geladen …"
+                                    VoiceState.Installing -> "Stimme wird eingerichtet …"
+                                    else -> "Natürliche Stimme laden (ca. ${WordSpeaker.APPROX_MB} MB)"
+                                },
+                            )
+                        },
+                        enabled = voice is VoiceState.NotInstalled || voice is VoiceState.Failed,
+                        onClick = { vm.downloadVoice(); menuOpen = false },
+                    )
                     DropdownMenuItem(text = { Text("Buch von vorne beginnen") }, onClick = { vm.restart(); menuOpen = false })
                 }
             }
         }
+
+        VoiceStatusLine(voice)
+        RewardBar(state)
 
         // Tippfläche: der gesamte mittlere Bereich zeigt beim Tippen das nächste Wort.
         Box(
@@ -177,6 +212,14 @@ private fun ReaderContent(state: ReaderState, settings: ReaderSettings, vm: Read
                     Icon(Icons.Filled.SkipPrevious, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
                     Text("Zurück")
+                }
+                Spacer(Modifier.width(12.dp))
+                FilledIconButton(
+                    onClick = { vm.speakCurrent() },
+                    enabled = !state.finished,
+                    modifier = Modifier.size(56.dp),
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Wort vorlesen", modifier = Modifier.size(30.dp))
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
@@ -267,4 +310,64 @@ private fun CelebrationBanner(text: String?, modifier: Modifier) {
             textAlign = TextAlign.Center,
         )
     }
+}
+
+@Composable
+private fun VoiceStatusLine(voice: VoiceState) {
+    val text = when (voice) {
+        is VoiceState.Downloading -> "Natürliche Stimme wird geladen: ${Math.round(voice.progress * 100)} %"
+        VoiceState.Installing -> "Natürliche Stimme wird eingerichtet …"
+        is VoiceState.Failed -> voice.message
+        else -> return
+    }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        when (voice) {
+            is VoiceState.Downloading -> LinearProgressIndicator(
+                progress = { voice.progress },
+                modifier = Modifier.fillMaxWidth(),
+                gapSize = 0.dp,
+                drawStopIndicator = {},
+            )
+            VoiceState.Installing -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            else -> Unit
+        }
+    }
+}
+
+/** Combo-Zähler, Sterne von heute und das Tempo, das geschlagen werden soll. */
+@Composable
+private fun RewardBar(state: ReaderState) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Pill(
+            if (state.combo > 0) "⚡ Combo ${state.combo}" else "⚡ Combo 0",
+            highlighted = state.combo >= 10,
+        )
+        Pill("⭐ ${state.todayStars} heute", highlighted = false)
+        Spacer(Modifier.weight(1f))
+        Text(
+            state.baselineWpm?.let { "Gestern: ${Math.round(it)} W/Min." } ?: "Starttempo: 30 W/Min.",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+private fun Pill(text: String, highlighted: Boolean) {
+    Text(
+        text,
+        modifier = Modifier
+            .background(
+                if (highlighted) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+                RoundedCornerShape(50),
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        style = MaterialTheme.typography.labelLarge,
+        color = if (highlighted) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

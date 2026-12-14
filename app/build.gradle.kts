@@ -13,8 +13,8 @@ android {
         applicationId = "de.lrs.buchapp"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     // Fester Debug-Schlüssel im Repo, damit neue APKs über alte installiert werden können
@@ -71,6 +71,8 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
 
     implementation("org.jsoup:jsoup:1.18.3")
+    // Entpacken der Vorlese-Stimme (tar.bz2)
+    implementation("org.apache.commons:commons-compress:1.27.1")
 
     testImplementation("junit:junit:4.13.2")
 }

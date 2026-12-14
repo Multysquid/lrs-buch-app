@@ -8,7 +8,13 @@ data class DayStat(
     val date: LocalDate,
     val words: Int,
     val activeMillis: Long,
+    val fastWords: Int = 0,
+    val stars: Int = 0,
+    val bestCombo: Int = 0,
 ) {
+    /** Turbo-Tag: genug Wörter schneller als am Vortag gelesen. */
+    val isTurboDay: Boolean get() = fastWords >= Rewards.TURBO_DAY_FAST_WORDS
+
     val wpm: Double get() = if (activeMillis <= 0) 0.0 else words / (activeMillis / 60_000.0)
 }
 
@@ -37,6 +43,12 @@ data class Overview(
     val xpForNextLevel: Int,
     val days: List<DayStat>,
     val achievements: List<Achievement>,
+    val totalStars: Int = 0,
+    val todayStars: Int = 0,
+    val bestCombo: Int = 0,
+    val todayFastWords: Int = 0,
+    val turboStreak: Int = 0,
+    val longestTurboStreak: Int = 0,
 ) {
     val goalProgress: Float get() = (todayWords / dailyGoal.toFloat()).coerceIn(0f, 1f)
     val goalReached: Boolean get() = todayWords >= dailyGoal
@@ -54,7 +66,16 @@ object ProgressCalculator {
         zone: ZoneId = ZoneId.systemDefault(),
     ): Overview {
         val byDay = sessions.groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
-            .mapValues { (date, list) -> DayStat(date, list.sumOf { it.words }, list.sumOf { it.activeMillis }) }
+            .mapValues { (date, list) ->
+                DayStat(
+                    date = date,
+                    words = list.sumOf { it.words },
+                    activeMillis = list.sumOf { it.activeMillis },
+                    fastWords = list.sumOf { it.fastWords },
+                    stars = list.sumOf { it.stars },
+                    bestCombo = list.maxOf { it.bestCombo },
+                )
+            }
         val days = byDay.values.sortedBy { it.date }
 
         val totalWords = sessions.sumOf { it.words }
@@ -70,7 +91,13 @@ object ProgressCalculator {
         val (level, xpIn, xpNext) = level(totalWords)
 
         val todayWords = byDay[today]?.words ?: 0
-        val achievements = achievements(totalWords, longest, best, finishedBooks, sessions.size, goalDays.size)
+        val turboDays = byDay.filterValues { it.isTurboDay }.keys
+        val turboCurrent = currentStreak(turboDays, today)
+        val turboLongest = longestStreak(turboDays)
+        val totalStars = sessions.sumOf { it.stars }
+        val bestCombo = sessions.maxOfOrNull { it.bestCombo } ?: 0
+        val achievements = achievements(totalWords, longest, best, finishedBooks, sessions.size, goalDays.size) +
+            kidAchievements(bestCombo, totalStars, turboLongest)
 
         return Overview(
             totalWords = totalWords,
@@ -87,6 +114,12 @@ object ProgressCalculator {
             xpForNextLevel = xpNext,
             days = days,
             achievements = achievements,
+            totalStars = totalStars,
+            todayStars = byDay[today]?.stars ?: 0,
+            bestCombo = bestCombo,
+            todayFastWords = byDay[today]?.fastWords ?: 0,
+            turboStreak = turboCurrent,
+            longestTurboStreak = turboLongest,
         )
     }
 
@@ -153,4 +186,69 @@ object ProgressCalculator {
             a("book_5", "👑", "Vielleser", "Lies 5 Bücher bis zum Ende.", finishedBooks.toDouble(), 5.0),
         )
     }
+
+    private fun kidAchievements(bestCombo: Int, totalStars: Int, turboLongest: Int): List<Achievement> {
+        fun a(id: String, emoji: String, title: String, desc: String, value: Int, target: Int) =
+            Achievement(id, title, desc, emoji, value >= target, (value / target.toFloat()).coerceIn(0f, 1f))
+        return listOf(
+            a("combo_10", "⚡", "Blitzstart", "Lies 10 Wörter am Stück schneller als gestern.", bestCombo, 10),
+            a("combo_50", "🌩️", "Gewitter", "Schaffe eine 50er-Combo.", bestCombo, 50),
+            a("combo_100", "🦸", "Superheld", "Schaffe eine 100er-Combo.", bestCombo, 100),
+            a("stars_25", "⭐", "Sternsammler", "Sammle 25 Sterne.", totalStars, 25),
+            a("stars_100", "🌟", "Sternenhimmel", "Sammle 100 Sterne.", totalStars, 100),
+            a("stars_500", "🌌", "Galaxie", "Sammle 500 Sterne.", totalStars, 500),
+            a("turbo_3", "🏎️", "Turbo-Serie", "3 Turbo-Tage hintereinander.", turboLongest, 3),
+            a("turbo_7", "🚄", "Turbo-Woche", "7 Turbo-Tage hintereinander.", turboLongest, 7),
+        )
+    }
+}
+
+/**
+ * Belohnungsregeln für Kinder:
+ * - Ein Wort ist „schnell“, wenn es schneller als das Durchschnittstempo vom letzten Lesetag
+ *   (normalerweise gestern) gelesen wurde. Schnelle Wörter am Stück ergeben eine Combo.
+ * - Combo-Meilensteine und jede 100 Wörter am Tag bringen Sterne.
+ * - Ein Turbo-Tag hat mindestens [TURBO_DAY_FAST_WORDS] schnelle Wörter; Turbo-Tage in Folge
+ *   bilden die Turbo-Serie.
+ */
+object Rewards {
+    const val TURBO_DAY_FAST_WORDS = 30
+    const val WORD_MILESTONE_STEP = 100
+
+    /** Unter dieser Zeit pro Wort wird nicht gelesen, sondern nur getippt. */
+    const val MIN_READ_MS = 180L
+
+    /** Tempo, wenn es noch keinen Vortag gibt. */
+    const val DEFAULT_BASELINE_WPM = 30.0
+
+    /** Combo-Länge -> Sterne */
+    val COMBO_MILESTONES = linkedMapOf(10 to 1, 25 to 2, 50 to 3, 100 to 5, 200 to 10)
+
+    /** Tempo des letzten Lesetags vor heute (mindestens 10 Wörter), sonst null. */
+    fun baselineWpm(
+        sessions: List<ReadingSession>,
+        today: LocalDate = LocalDate.now(),
+        zone: ZoneId = ZoneId.systemDefault(),
+    ): Double? {
+        val before = sessions.filter { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate().isBefore(today) }
+            .groupBy { Instant.ofEpochMilli(it.startedAt).atZone(zone).toLocalDate() }
+            .filterValues { list -> list.sumOf { it.words } >= 10 }
+        val lastDay = before.keys.maxOrNull() ?: return null
+        val list = before.getValue(lastDay)
+        val ms = list.sumOf { it.activeMillis }
+        return if (ms <= 0) null else list.sumOf { it.words } / (ms / 60_000.0)
+    }
+
+    /** Zeit pro Wort, die unterboten werden muss. */
+    fun targetMillisPerWord(baselineWpm: Double?): Long =
+        (60_000.0 / (baselineWpm ?: DEFAULT_BASELINE_WPM)).toLong().coerceAtLeast(MIN_READ_MS + 1)
+
+    fun isFast(gapMs: Long, targetMs: Long): Boolean = gapMs in MIN_READ_MS until targetMs
+
+    /** Sterne für das Erreichen genau dieser Combo-Länge (0, wenn kein Meilenstein). */
+    fun comboStars(combo: Int): Int = COMBO_MILESTONES[combo] ?: 0
+
+    /** Anzahl überschrittener 100-Wörter-Meilensteine beim Schritt von [before] auf [after]. */
+    fun wordMilestonesCrossed(before: Int, after: Int): Int =
+        (after / WORD_MILESTONE_STEP - before / WORD_MILESTONE_STEP).coerceAtLeast(0)
 }

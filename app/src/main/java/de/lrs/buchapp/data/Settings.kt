@@ -10,6 +10,8 @@ data class ReaderSettings(
     val showContext: Boolean = true,
     val dailyGoalWords: Int = 300,
     val darkReader: Boolean = false,
+    /** Jedes neue Wort automatisch vorlesen. */
+    val autoRead: Boolean = false,
 )
 
 /** Einfache Einstellungen auf Basis von SharedPreferences. */
@@ -23,6 +25,7 @@ class SettingsStore(context: Context) {
         showContext = prefs.getBoolean("showContext", true),
         dailyGoalWords = prefs.getInt("dailyGoal", 300),
         darkReader = prefs.getBoolean("darkReader", false),
+        autoRead = prefs.getBoolean("autoRead", false),
     )
 
     fun update(transform: (ReaderSettings) -> ReaderSettings) {
@@ -32,6 +35,7 @@ class SettingsStore(context: Context) {
             .putBoolean("showContext", new.showContext)
             .putInt("dailyGoal", new.dailyGoalWords)
             .putBoolean("darkReader", new.darkReader)
+            .putBoolean("autoRead", new.autoRead)
             .apply()
         _state.value = new
     }

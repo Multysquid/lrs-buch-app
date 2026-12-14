@@ -13,13 +13,21 @@ Android-App zum Lesen von E-Books **Wort für Wort** – inspiriert vom Open-Sou
 - **Lesefortschritt** wird pro Buch automatisch gespeichert.
 - **Statistik**: Wörter pro Minute, Lesezeit, Verlauf des Tempos und Wörter pro Tag.
   Pausen über 10 Sekunden zählen nur mit 10 Sekunden, damit Unterbrechungen das Tempo nicht verfälschen.
-- **Spielelemente**: Tagesziel, Serie (Streak), Level mit XP (1 Wort = 1 XP) und 14 Abzeichen.
+- **Vorlesen**: Der Lautsprecher-Knopf liest das aktuelle Wort vor, auf Wunsch auch automatisch.
+  Standardmäßig spricht die Android-Systemstimme. Im Menü lässt sich einmalig die natürliche
+  Piper-Stimme „Thorsten“ ([Hugging Face: rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices),
+  ca. 67 MB) laden, die danach offline über [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) läuft.
+- **Spielelemente**: Tagesziel, Serie (Streak), Level mit XP (1 Wort = 1 XP) und 22 Abzeichen.
+- **Für Kinder**: Tempo-Combo für Wörter, die schneller als am letzten Lesetag gelesen werden
+  (bloßes Durchtippen unter 0,18 Sekunden zählt nicht), Sterne für Combos und alle 100 Wörter,
+  Turbo-Tage (30 schnelle Wörter) und Turbo-Serie.
 
 Alle Daten bleiben lokal auf dem Gerät.
 
 ## Bauen
 
 ```bash
+./scripts/fetch-sherpa-libs.sh   # einmalig: native Vorlese-Engine laden
 ./gradlew assembleDebug
 ```
 
